@@ -17,8 +17,8 @@
   --loved: #3ecf8e;
   --liked: #6ab0f5;
   --meh: #f5c543;
-  --abandoned: #f87171;
-  --hated: #e53e3e;
+  --abandoned: #d64545;
+  --hated: #b91c1c;
   --radius: 10px;
   --radius-sm: 6px;
   --font: "DM Sans", system-ui, sans-serif;
@@ -303,7 +303,7 @@ body {
   border-radius: var(--radius);
   border: none;
   background: var(--accent);
-  color: #fff;
+  color: #0f0f0f;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
@@ -436,7 +436,7 @@ body {
   border-radius: var(--radius);
   border: none;
   background: var(--accent);
-  color: #fff;
+  color: #0f0f0f;
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
