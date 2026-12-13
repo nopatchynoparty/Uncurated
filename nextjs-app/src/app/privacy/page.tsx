@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy — Uncurated",
+  title: "Privacy Policy | Uncurated",
 };
 
 export default function PrivacyPage() {
@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       <Link href="/" className="legal-back">← Uncurated</Link>
 
       <h1>Privacy Policy</h1>
-      <p className="legal-date">Last updated: June 2026</p>
+      <p className="legal-date">Last updated: December 2026</p>
 
       <p>
         Uncurated is a recommendation tool. We try to collect as little data as possible
@@ -21,19 +21,27 @@ export default function PrivacyPage() {
       <h2>What we collect</h2>
       <ul>
         <li>
-          <strong>Your book, show, game, or podcast list</strong> — typed or imported by
+          <strong>Your book list</strong>, typed or imported by
           you. This is sent to Anthropic's Claude API to generate your recommendations and
           is not stored on our servers after your request completes.
         </li>
         <li>
-          <strong>Shelf photos</strong> — if you use the bookshelf scanner, your photo is
+          <strong>Shelf photos</strong>: if you use the bookshelf scanner, your photo is
           compressed client-side and sent to Claude for text recognition. It is not stored.
         </li>
         <li>
-          <strong>Email address</strong> — only if you choose to email yourself your
+          <strong>Email address</strong>: only if you choose to email yourself your
           results. It is passed to Resend to deliver your email and is not stored by us.
         </li>
       </ul>
+
+      <h2>What's saved on your device</h2>
+      <p>
+        Your book list and your latest recommendations are saved in your own browser
+        (local storage) so they're still there when you come back. They never leave your
+        device except when you ask for recommendations. Use &ldquo;Start over&rdquo; on the
+        site, or clear your browser&apos;s site data, to delete them.
+      </p>
 
       <h2>What we don't collect</h2>
       <ul>
@@ -46,27 +54,42 @@ export default function PrivacyPage() {
       <h2>Third-party processors</h2>
       <ul>
         <li>
-          <strong>Anthropic</strong> — processes your lists and photos to generate
+          <strong>Anthropic</strong> processes your lists and photos to generate
           recommendations.{" "}
           <a href="https://www.anthropic.com/privacy" target="_blank" rel="noopener noreferrer">
             Anthropic Privacy Policy →
           </a>
         </li>
         <li>
-          <strong>Resend</strong> — delivers recommendation emails if you request one.{" "}
+          <strong>Resend</strong> delivers recommendation emails if you request one.{" "}
           <a href="https://resend.com/privacy" target="_blank" rel="noopener noreferrer">
             Resend Privacy Policy →
           </a>
         </li>
         <li>
-          <strong>Vercel</strong> — hosts the app and may log IP addresses for security
-          and rate limiting.{" "}
+          <strong>Vercel</strong> and <strong>Upstash</strong>: Vercel hosts the app and may
+          log IP addresses for security. To stop abuse, we count requests per IP address
+          (and emails per recipient address) in Upstash Redis; these counters expire within a
+          day.{" "}
           <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">
             Vercel Privacy Policy →
           </a>
         </li>
         <li>
-          <strong>Amazon</strong> — if you click a "Find on Amazon" link, Amazon may set
+          <strong>Open Library</strong>: we look recommended books up on Open Library to
+          check they exist and to show covers. Your browser loads cover images from
+          covers.openlibrary.org.{" "}
+          <a href="https://archive.org/about/terms" target="_blank" rel="noopener noreferrer">
+            Internet Archive terms →
+          </a>
+        </li>
+        <li>
+          <strong>OpenStreetMap (Overpass API)</strong>: only if you use &ldquo;Bookshops near
+          me&rdquo;, your approximate location is sent from your browser to find nearby shops.
+          It isn&apos;t sent to us.
+        </li>
+        <li>
+          <strong>Amazon</strong>: if you click a "Find this book" link, Amazon may set
           cookies and track your visit. We participate in the Amazon Associates programme.{" "}
           <a href="https://www.amazon.co.uk/gp/help/customer/display.html?nodeId=GX7NJQ4ZB8MHFRNJ" target="_blank" rel="noopener noreferrer">
             Amazon Privacy Notice →
@@ -76,16 +99,16 @@ export default function PrivacyPage() {
 
       <h2>Data retention</h2>
       <p>
-        We don't store your lists, photos, or email address. Your data lives only in your
-        browser session and in the API requests made on your behalf. Once the page is
-        closed, it's gone.
+        We don't store your lists, photos, or email address on our servers. Your list and
+        latest picks are kept only in your own browser (see above) and in the API requests
+        made on your behalf.
       </p>
 
       <h2>Your rights</h2>
       <p>
         If you're in the EU or UK, you have rights under GDPR including access, erasure,
         and portability. Since we don't store personal data ourselves, there's nothing for
-        us to delete — but you can reach us via the{" "}
+        us to delete, but you can reach us via the{" "}
         <a href="https://tally.so/r/2E1DP9" target="_blank" rel="noopener noreferrer">
           feedback form
         </a>{" "}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Terms of Service — Uncurated",
+  title: "Terms of Service | Uncurated",
 };
 
 export default function TermsPage() {
@@ -40,7 +40,7 @@ export default function TermsPage() {
         advertising programme designed to provide a means for sites to earn advertising
         fees by advertising and linking to Amazon. When you click a "Find on Amazon" link
         and make a purchase, we may earn a small commission at no extra cost to you.
-        This does not influence which titles we recommend — recommendations are generated
+        This does not influence which titles we recommend. Recommendations are generated
         solely based on your taste.
       </p>
 
