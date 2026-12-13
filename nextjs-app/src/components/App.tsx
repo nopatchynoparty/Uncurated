@@ -76,11 +76,15 @@ export function App() {
   }
 
   async function importCsv(file: File) {
+    setError("");
     try {
       const entries = parseGoodreadsCSV(await file.text());
       const fresh = entries.filter((e) => !books.some((b) => sameTitle(b.title, e.title)));
       addBooks(entries); // keeps anything already typed; duplicates are skipped
-      flash(`Imported ${Math.min(fresh.length, MAX_BOOKS - books.length)} books from Goodreads.`);
+      const added = Math.min(fresh.length, MAX_BOOKS - books.length);
+      flash(added === 0
+        ? "Every book in that file is already on your list."
+        : `Imported ${added} ${added === 1 ? "book" : "books"} from Goodreads.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't read that file.");
     }
@@ -259,8 +263,12 @@ export function App() {
         open={scanOpen}
         onClose={() => setScanOpen(false)}
         onAdd={(titles) => {
+          const fresh = titles.filter((t) => !books.some((b) => sameTitle(b.title, t))).length;
+          const added = Math.min(fresh, MAX_BOOKS - books.length);
           addBooks(titles.map((title) => ({ title, rating: "liked" })));
-          flash(`Added ${titles.length} ${titles.length === 1 ? "book" : "books"} from your shelf.`);
+          flash(added === 0
+            ? "Those books are already on your list."
+            : `Added ${added} ${added === 1 ? "book" : "books"} from your shelf. Check their ratings.`);
         }}
       />
     </>

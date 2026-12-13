@@ -2,39 +2,48 @@
 
 import type { Rating } from "../books";
 
-function parseCSVLine(line: string): string[] {
-  const out: string[] = [];
+/** Splits CSV text into rows, allowing quoted fields to contain commas, quotes and line breaks. */
+function parseCSV(text: string): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
   let cur = "";
   let quoted = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (ch === '"') {
-      if (quoted && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else {
-        quoted = !quoted;
-      }
-    } else if (ch === "," && !quoted) {
-      out.push(cur);
-      cur = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"' && text[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') quoted = false;
+      else cur += ch;
+    } else if (ch === '"') {
+      quoted = true;
+    } else if (ch === ",") {
+      row.push(cur); cur = "";
+    } else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cur); cur = "";
+      if (row.some((c) => c.trim())) rows.push(row);
+      row = [];
     } else {
       cur += ch;
     }
   }
-  out.push(cur);
-  return out;
+  row.push(cur);
+  if (row.some((c) => c.trim())) rows.push(row);
+  return rows;
 }
+
+// Goodreads appends the series to titles: "The Hunger Games (The Hunger Games, #1)".
+const SERIES_SUFFIX = /\s*\([^()]*#\d+(?:\.\d+)?\)\s*$/;
 
 const STAR_TO_RATING: Record<number, Rating> = { 5: "loved", 4: "liked", 3: "meh", 2: "meh", 1: "hated" };
 
 /** Reads a Goodreads library export. Rated books come first; only the "read" shelf is used. */
 export function parseGoodreadsCSV(text: string): { title: string; rating: Rating | null }[] {
   const clean = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
-  const lines = clean.split(/\r?\n/).filter((l) => l.trim());
-  if (lines.length < 2) throw new Error("That file looks empty. Is it a Goodreads export?");
+  const rows = parseCSV(clean);
+  if (rows.length < 2) throw new Error("That file looks empty. Is it a Goodreads export?");
 
-  const headers = parseCSVLine(lines[0]).map((h) => h.trim().toLowerCase());
+  const headers = rows[0].map((h) => h.trim().toLowerCase());
   const titleIdx = headers.indexOf("title");
   const ratingIdx = headers.indexOf("my rating");
   const shelfIdx = headers.indexOf("exclusive shelf");
@@ -42,10 +51,9 @@ export function parseGoodreadsCSV(text: string): { title: string; rating: Rating
 
   const rated: { title: string; rating: Rating | null }[] = [];
   const unrated: { title: string; rating: Rating | null }[] = [];
-  for (const line of lines.slice(1)) {
-    const cols = parseCSVLine(line);
+  for (const cols of rows.slice(1)) {
     const shelf = shelfIdx === -1 ? "read" : cols[shelfIdx]?.trim();
-    const title = cols[titleIdx]?.trim();
+    const title = cols[titleIdx]?.replace(SERIES_SUFFIX, "").trim();
     if (shelf !== "read" || !title) continue;
     const rating = STAR_TO_RATING[parseInt(cols[ratingIdx] ?? "0", 10)] ?? null;
     (rating ? rated : unrated).push({ title: title.slice(0, 200), rating });

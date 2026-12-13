@@ -4,7 +4,7 @@ import {
   AI_UNAVAILABLE, RATING_KEY, RECS_MODEL, amazonLink, clampScore, errorResponse,
   formatBookList, getClient, normaliseTitle, readBooks,
 } from "../../../lib/server/claude";
-import { lookupBook } from "../../../lib/server/open-library";
+import { lookupBook, plausibleYear } from "../../../lib/server/open-library";
 
 export const maxDuration = 60;
 
@@ -29,8 +29,9 @@ Guidelines:
 - Mix confident matches with one or two less obvious picks they are unlikely to have found on their own.
 - "why" is one or two sentences addressed to the reader ("you"), naming specific books from their list.
 - "vibe" is a short evocative phrase under 50 characters, e.g. "slow-burn literary fiction".
-- "match_score" is 60–99: how sure you are they will love it.
-- "taste_profile" is 2–3 honest sentences about what makes them tick as a reader, addressed to them as "you".
+- "year" is the year the book was first published.
+- "match_score" is 60-99: how sure you are they will love it.
+- "taste_profile" is 2-3 honest sentences about what makes them tick as a reader, addressed to them as "you".
 - "short_taste_profile" is one punchy complete sentence under 120 characters, for sharing. No ellipsis.
 - "archetype" is the one reader archetype that fits best. "archetype_secondary" is a meaningful secondary lean, or "none" if they are clearly one type.
 - "archetype_tagline" is a short, surprising, lowercase phrase (under 60 characters, no full stop) capturing this person's flavour of their archetype, e.g. "reads the last page first and feels no guilt".`;
@@ -53,10 +54,11 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["title", "author", "match_score", "why", "vibe"],
+        required: ["title", "author", "year", "match_score", "why", "vibe"],
         properties: {
           title: { type: "string" },
           author: { type: "string" },
+          year: { type: "integer" },
           match_score: { type: "integer" },
           why: { type: "string" },
           vibe: { type: "string" },
@@ -112,7 +114,7 @@ export async function POST(request: Request) {
       vibe: r.vibe,
       link: amazonLink(r.title, r.author),
       cover_url: lookups[i].cover_url,
-      year: lookups[i].year,
+      year: plausibleYear(r.year) ?? lookups[i].year,
       verified: lookups[i].found,
     }))
     // Stable sort: confirmed books first, keeping Claude's order within each group.

@@ -1,4 +1,4 @@
-// Builds the downloadable "my picks" image (390x700, rendered at 2x).
+// Builds the downloadable "my picks" image (390x700, rendered at 2x) in the site's current theme.
 
 import { ARCHETYPES, type Results } from "../books";
 
@@ -15,72 +15,83 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, css: string, text?: s
   return node;
 }
 
-function buildCard(r: Results): HTMLElement {
+// Loads a cover so html2canvas can draw it; resolves null if it can't be used.
+function loadCover(url?: string): Promise<HTMLImageElement | null> {
+  if (!url) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    const timer = setTimeout(() => resolve(null), 5000);
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.src = url;
+  });
+}
+
+async function buildCard(r: Results): Promise<HTMLElement> {
   const bg = cssVar("--bg");
-  const surface = cssVar("--surface");
+  const surface = cssVar("--surface-2");
   const text = cssVar("--text");
   const muted = cssVar("--text-muted");
-  const border = cssVar("--border");
+  const faint = cssVar("--text-faint");
+  const ink = cssVar("--accent-ink");
   const serif = cssVar("--font-display");
   const sans = cssVar("--font-sans");
-  const [top, ...rest] = r.recommendations;
+  const picks = [...r.recommendations].sort((a, b) => b.match_score - a.match_score).slice(0, 3);
+  const covers = await Promise.all(picks.map((p) => loadCover(p.cover_url)));
 
   const card = el("div",
-    `position:fixed;left:-10000px;top:0;width:390px;height:700px;overflow:hidden;background:${bg};` +
-    `padding:36px 36px 40px;box-sizing:border-box;display:flex;flex-direction:column;font-family:${sans};`);
+    `position:fixed;left:-10000px;top:0;width:390px;height:700px;overflow:hidden;background:${bg};color:${text};` +
+    `padding:32px 32px 30px;box-sizing:border-box;display:flex;flex-direction:column;font-family:${sans};`);
 
   // Wordmark
-  const head = el("div", "text-align:center;margin-bottom:20px;");
-  const mark = el("div", `font-family:${serif};font-size:22px;line-height:1;margin-bottom:6px;color:${text};`);
+  const mark = el("div", `font-family:${serif};font-size:21px;line-height:1;color:${text};`);
   const un = el("span", `position:relative;color:${muted};display:inline-block;`, "Un");
-  un.appendChild(el("span", `position:absolute;top:45%;left:-1px;right:-1px;height:2px;background:${ACCENT};`));
+  un.appendChild(el("span", `position:absolute;top:52%;left:-1px;right:-1px;height:2px;background:${ACCENT};`));
   mark.append(un, document.createTextNode("curated"));
-  head.append(mark, el("p", `margin:0;font-size:11px;color:${muted};letter-spacing:0.06em;`, "my reading picks"));
-  card.appendChild(head);
+  card.appendChild(mark);
 
-  // Archetype + tagline
-  const fontSize = r.archetype.length > 26 ? 26 : 30;
-  card.appendChild(el("h2",
-    `font-family:${serif};font-size:${fontSize}px;font-weight:400;line-height:1.2;color:${text};margin:0 0 6px;text-align:center;`,
-    `${ARCHETYPES[r.archetype] ?? ""} ${r.archetype}`.trim()));
+  // Who they are as a reader
+  card.appendChild(el("div", "font-size:30px;line-height:1;margin:30px 0 10px;", ARCHETYPES[r.archetype] ?? ""));
+  card.appendChild(el("div",
+    `font-family:${serif};font-size:${r.archetype.length > 22 ? 28 : 32}px;line-height:1.1;color:${text};`, r.archetype));
   if (r.archetype_secondary) {
-    card.appendChild(el("p", `margin:0;font-size:13px;color:${muted};text-align:center;`, `with a streak of ${r.archetype_secondary}`));
+    card.appendChild(el("div", `margin-top:6px;font-size:13px;color:${muted};`, `with a streak of ${r.archetype_secondary}`));
   }
-  card.appendChild(el("div", `width:44px;height:2px;background:${ACCENT};margin:18px auto;`));
-  card.appendChild(el("p",
-    `margin:0;font-size:15px;line-height:1.6;color:${muted};text-align:center;font-style:italic;`,
-    r.archetype_tagline || r.short_taste_profile));
-
-  // Top match
-  if (top) {
-    card.appendChild(el("p", `margin:auto 0 10px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:${muted};font-weight:600;`, "Top match"));
-    const box = el("div", `background:${surface};border:1px solid ${border};border-radius:12px;padding:18px 20px;`);
-    const row = el("div", "display:flex;justify-content:space-between;gap:14px;align-items:flex-start;");
-    const left = el("div", "flex:1;min-width:0;");
-    left.append(
-      el("div", `font-family:${serif};font-size:19px;line-height:1.25;color:${text};`, top.title),
-      el("div", `font-size:13px;color:${muted};margin-top:4px;`, top.author),
-    );
-    row.append(left, el("div", `font-size:24px;font-weight:700;color:${ACCENT};line-height:1;`, `${top.match_score}%`));
-    box.append(row, el("div", `margin-top:10px;font-size:12px;color:${ACCENT};font-weight:600;`, top.vibe));
-    card.appendChild(box);
+  if (r.archetype_tagline) {
+    card.appendChild(el("div",
+      `margin-top:14px;font-family:${serif};font-style:italic;font-size:19px;line-height:1.3;color:${ink};padding-bottom:2px;`,
+      r.archetype_tagline));
+  }
+  if (r.short_taste_profile) {
+    card.appendChild(el("div", `margin-top:12px;font-size:14px;line-height:1.55;color:${muted};`, r.short_taste_profile));
   }
 
-  // Next two
-  if (rest.length) {
-    card.appendChild(el("p", `margin:16px 0 8px;font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:${muted};font-weight:600;`, "Also for me"));
-    for (const rec of rest.slice(0, 2)) {
-      const line = el("div", "display:flex;gap:8px;align-items:baseline;margin-bottom:6px;");
-      line.append(
-        el("span", `flex:1;min-width:0;font-size:14px;color:${text};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;`, `${rec.title}, ${rec.author}`),
-        el("span", `font-size:12px;color:${ACCENT};font-weight:600;`, `${rec.match_score}%`),
-      );
-      card.appendChild(line);
+  // Top three picks as covers
+  card.appendChild(el("div", `margin-top:auto;font-family:${serif};font-size:20px;color:${text};`, "My top picks"));
+  const row = el("div", "display:flex;gap:13px;margin-top:12px;");
+  picks.forEach((p, i) => {
+    const col = el("div", "width:100px;flex:0 0 100px;");
+    const frame = el("div", `width:100px;height:150px;border-radius:4px;overflow:hidden;background:${surface};`);
+    const img = covers[i];
+    if (img) {
+      img.style.cssText = "width:100px;height:150px;object-fit:cover;display:block;";
+      frame.appendChild(img);
+    } else {
+      frame.style.cssText += "display:flex;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;text-align:center;";
+      frame.appendChild(el("div", `font-family:${serif};font-size:15px;line-height:1.2;color:${muted};`, p.title));
     }
-  }
+    col.append(
+      frame,
+      el("div", `margin-top:8px;height:34px;overflow:hidden;font-size:13px;font-weight:600;line-height:17px;color:${text};`, p.title),
+      el("div", `margin-top:2px;font-size:12px;font-weight:700;color:${ink};`, `${p.match_score}% match`),
+    );
+    row.appendChild(col);
+  });
+  card.appendChild(row);
 
-  const foot = el("p", `margin:18px 0 0;text-align:center;font-size:12px;font-weight:600;color:${muted};`, "Find yours at ");
-  foot.appendChild(el("span", `color:${ACCENT};`, "uncurated.app"));
+  const foot = el("div", `margin-top:22px;font-size:12px;color:${faint};`, "Find yours at ");
+  foot.appendChild(el("span", `color:${ink};font-weight:600;`, "uncurated.app"));
   card.appendChild(foot);
   return card;
 }
@@ -88,11 +99,11 @@ function buildCard(r: Results): HTMLElement {
 export async function downloadShareCard(results: Results): Promise<void> {
   const { default: html2canvas } = await import("html2canvas");
   await document.fonts.ready;
-  const card = buildCard(results);
+  const card = await buildCard(results);
   document.body.appendChild(card);
   try {
     const canvas = await html2canvas(card, {
-      scale: 2, backgroundColor: cssVar("--bg"), logging: false, width: 390, height: 700, windowWidth: 390,
+      scale: 2, backgroundColor: cssVar("--bg"), logging: false, useCORS: true, width: 390, height: 700, windowWidth: 390,
     });
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
@@ -104,7 +115,7 @@ export async function downloadShareCard(results: Results): Promise<void> {
 }
 
 export function shareText(r: Results): string {
-  const top = r.recommendations[0];
+  const top = [...r.recommendations].sort((a, b) => b.match_score - a.match_score)[0];
   return (
     `I'm ${r.archetype}: ${r.short_taste_profile}\n\n` +
     (top ? `Top match: ${top.title} by ${top.author} (${top.match_score}% match)\n\n` : "") +

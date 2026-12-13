@@ -4,7 +4,7 @@ import {
   AI_UNAVAILABLE, RATING_KEY, REPLACE_MODEL, amazonLink, clampScore, errorResponse,
   formatBookList, getClient, normaliseTitle, readBooks,
 } from "../../../../lib/server/claude";
-import { lookupBook } from "../../../../lib/server/open-library";
+import { lookupBook, plausibleYear } from "../../../../lib/server/open-library";
 
 export const maxDuration = 30;
 
@@ -22,15 +22,17 @@ Guidelines:
 - Never recommend a book from the forbidden list, in any form: ignore leading "The", "A" or "An", series prefixes, subtitles, and punctuation differences. When in doubt, pick something else.
 - "why" is one or two sentences addressed to the reader ("you"), naming specific books from their list. Don't mention the previous suggestion or why it was passed on.
 - "vibe" is a short evocative phrase under 50 characters.
-- "match_score" is 60–99: how sure you are they will love it.`;
+- "year" is the year the book was first published.
+- "match_score" is 60-99: how sure you are they will love it.`;
 
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["title", "author", "match_score", "why", "vibe"],
+  required: ["title", "author", "year", "match_score", "why", "vibe"],
   properties: {
     title: { type: "string" },
     author: { type: "string" },
+    year: { type: "integer" },
     match_score: { type: "integer" },
     why: { type: "string" },
     vibe: { type: "string" },
@@ -91,7 +93,7 @@ export async function POST(request: Request) {
       vibe: rec.vibe,
       link: amazonLink(rec.title, rec.author),
       cover_url: lookup.cover_url,
-      year: lookup.year,
+      year: plausibleYear(rec.year) ?? lookup.year,
       verified: lookup.found,
     };
     return Response.json({ recommendation });
