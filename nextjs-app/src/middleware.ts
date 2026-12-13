@@ -1,46 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkLimits, tooManyRequests, type Rule } from "./lib/rate-limit";
 
-// Per-route limits: [max requests, window in ms]
-const LIMITS: Record<string, [number, number]> = {
-  "/api/recommendations":         [10, 60_000],
-  "/api/recommendations/replace": [30, 60_000],
-  "/api/scan-shelf":              [5,  60_000],
-  "/api/email":                   [3,  60_000],
+// Per-IP limits for each API route: a short burst limit plus a daily cap,
+// so one visitor can't run up the Anthropic / Resend bill.
+const LIMITS: Record<string, Rule[]> = {
+  "/api/recommendations":         [{ limit: 10, window: "1 m" }, { limit: 60,  window: "1 d" }],
+  "/api/recommendations/replace": [{ limit: 30, window: "1 m" }, { limit: 200, window: "1 d" }],
+  "/api/scan-shelf":              [{ limit: 5,  window: "1 m" }, { limit: 20,  window: "1 d" }],
+  "/api/email":                   [{ limit: 3,  window: "1 m" }, { limit: 10,  window: "1 d" }],
 };
 
-const store = new Map<string, { count: number; reset: number }>();
-
-export function middleware(req: NextRequest) {
-  const path = req.nextUrl.pathname;
-  const limit = LIMITS[path];
-  if (!limit) return NextResponse.next();
-
-  const [max, window] = limit;
-  const ip =
+function clientIp(req: NextRequest): string {
+  return (
     req.ip ??
+    req.headers.get("x-real-ip") ??
     req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
-    "unknown";
-  const key = `${ip}:${path}`;
-  const now = Date.now();
+    "unknown"
+  );
+}
 
-  const entry = store.get(key);
-  if (!entry || now > entry.reset) {
-    store.set(key, { count: 1, reset: now + window });
-    return NextResponse.next();
-  }
+export async function middleware(req: NextRequest) {
+  const path = req.nextUrl.pathname;
+  const rules = LIMITS[path];
+  if (!rules || req.method !== "POST") return NextResponse.next();
 
-  if (entry.count >= max) {
-    return NextResponse.json(
-      { error: "Too many requests. Please wait a minute and try again." },
-      {
-        status: 429,
-        headers: { "Retry-After": String(Math.ceil((entry.reset - now) / 1000)) },
-      },
-    );
-  }
+  const { ok, retryAfter } = await checkLimits(`ip:${clientIp(req)}:${path}`, rules);
+  if (ok) return NextResponse.next();
 
-  entry.count++;
-  return NextResponse.next();
+  const message =
+    retryAfter > 120
+      ? "You've reached today's limit. Please come back tomorrow."
+      : "Too many requests. Please wait a minute and try again.";
+  return tooManyRequests(retryAfter, message);
 }
 
 export const config = {

@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { NextRequest } from "next/server";
+import { checkLimits, tooManyRequests } from "../../../lib/rate-limit";
 
 interface Recommendation {
   title: string;
@@ -284,6 +285,26 @@ export async function POST(request: NextRequest) {
   }
   if (!Array.isArray(recommendations) || recommendations.length === 0 || recommendations.length > 10) {
     return Response.json({ error: "Invalid recommendations." }, { status: 400 });
+  }
+  // The email body is built from client-supplied text, so cap its size to stop
+  // the endpoint being used to send arbitrary long messages from our domain.
+  const tooLong = (v: unknown, max: number) => typeof v === "string" && v.length > max;
+  if (
+    tooLong(taste_profile, 1000) ||
+    tooLong(archetype, 60) ||
+    tooLong(archetype_secondary, 60) ||
+    recommendations.some(
+      (r) => tooLong(r?.title, 200) || tooLong(r?.author, 200) || tooLong(r?.why, 600) || tooLong(r?.vibe, 100),
+    )
+  ) {
+    return Response.json({ error: "Invalid recommendations." }, { status: 400 });
+  }
+
+  // Per-recipient cap (on top of the per-IP limit in middleware), so one inbox
+  // can't be flooded from many IPs.
+  const recipient = await checkLimits(`email-to:${email.trim().toLowerCase()}`, [{ limit: 3, window: "1 d" }]);
+  if (!recipient.ok) {
+    return tooManyRequests(recipient.retryAfter, "This address has already received several emails today. Please try again tomorrow.");
   }
 
   const categoryLabel =
