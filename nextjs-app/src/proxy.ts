@@ -10,16 +10,16 @@ const LIMITS: Record<string, Rule[]> = {
   "/api/email":                   [{ limit: 3,  window: "1 m" }, { limit: 10,  window: "1 d" }],
 };
 
+// On Vercel both headers are set by the platform, so a visitor can't spoof them.
 function clientIp(req: NextRequest): string {
   return (
-    req.ip ??
     req.headers.get("x-real-ip") ??
     req.headers.get("x-forwarded-for")?.split(",")[0].trim() ??
     "unknown"
   );
 }
 
-export async function middleware(req: NextRequest) {
+export async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname;
   const rules = LIMITS[path];
   if (!rules || req.method !== "POST") return NextResponse.next();
