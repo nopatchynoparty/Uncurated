@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     return errorResponse("These picks are out of date. Refresh your picks, then try emailing them again.", 400);
   }
 
-  // Per-recipient cap (on top of the per-IP limit in middleware), so one inbox
+  // Per-recipient cap (on top of the per-IP limit in proxy.ts), so one inbox
   // can't be flooded from many IPs.
   const recipient = await checkLimits(`email-to:${email.toLowerCase()}`, [{ limit: 3, window: "1 d" }]);
   if (!recipient.ok) {
