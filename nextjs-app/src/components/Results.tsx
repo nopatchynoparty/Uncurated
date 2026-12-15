@@ -81,6 +81,7 @@ function SaveShare({ results, onStartOver }: { results: ResultsData; onStartOver
         archetype: results.archetype,
         archetype_secondary: results.archetype_secondary,
         archetype_tagline: results.archetype_tagline,
+        sig: results.sig,
         colorScheme: window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark",
       }, false);
       setEmailState({ kind: "sent" });

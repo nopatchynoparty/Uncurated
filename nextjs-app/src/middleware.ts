@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { checkLimits, tooManyRequests, type Rule } from "./lib/rate-limit";
+import { checkLimits, ipKey, tooManyRequests, type Rule } from "./lib/rate-limit";
 
 // Per-IP limits for each API route: a short burst limit plus a daily cap,
 // so one visitor can't run up the Anthropic / Resend bill.
@@ -8,6 +8,15 @@ const LIMITS: Record<string, Rule[]> = {
   "/api/recommendations/replace": [{ limit: 30, window: "1 m" }, { limit: 200, window: "1 d" }],
   "/api/scan-shelf":              [{ limit: 5,  window: "1 m" }, { limit: 20,  window: "1 d" }],
   "/api/email":                   [{ limit: 3,  window: "1 m" }, { limit: 10,  window: "1 d" }],
+};
+
+// Across all visitors, so someone switching addresses still can't run up an
+// unlimited bill. Raise these if real traffic gets close to them.
+const GLOBAL_LIMITS: Record<string, Rule[]> = {
+  "/api/recommendations":         [{ limit: 1000, window: "1 d" }],
+  "/api/recommendations/replace": [{ limit: 3000, window: "1 d" }],
+  "/api/scan-shelf":              [{ limit: 300,  window: "1 d" }],
+  "/api/email":                   [{ limit: 300,  window: "1 d" }],
 };
 
 function clientIp(req: NextRequest): string {
@@ -24,8 +33,14 @@ export async function middleware(req: NextRequest) {
   const rules = LIMITS[path];
   if (!rules || req.method !== "POST") return NextResponse.next();
 
-  const { ok, retryAfter } = await checkLimits(`ip:${clientIp(req)}:${path}`, rules);
-  if (ok) return NextResponse.next();
+  const { ok, retryAfter } = await checkLimits(`ip:${ipKey(clientIp(req))}:${path}`, rules);
+  if (ok) {
+    // Checked second, so requests already blocked above don't use up the shared allowance.
+    const all = await checkLimits(`all:${path}`, GLOBAL_LIMITS[path]);
+    if (all.ok) return NextResponse.next();
+    console.error("Global daily limit reached", { path });
+    return tooManyRequests(all.retryAfter, "Uncurated has hit its limit for today. Please try again tomorrow.");
+  }
 
   const message =
     retryAfter > 120

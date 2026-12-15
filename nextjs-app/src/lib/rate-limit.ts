@@ -104,6 +104,23 @@ export async function checkLimits(key: string, rules: Rule[]): Promise<LimitResu
   return { ok: false, retryAfter: Math.max(...blocked.map((r) => r.retryAfter)) };
 }
 
+/**
+ * The part of an address to count requests by. One IPv6 connection usually
+ * controls a whole /64 block, so counting full addresses would be easy to dodge.
+ */
+export function ipKey(ip: string): string {
+  const addr = ip.toLowerCase().split("%")[0];
+  if (!addr.includes(":")) return addr;
+  const mapped = addr.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+  if (mapped) return mapped[1];
+  const [head, tail] = addr.split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const gap = tail === undefined ? 0 : Math.max(0, 8 - left.length - right.length);
+  const groups = [...left, ...Array<string>(gap).fill("0"), ...right];
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
+
 export function tooManyRequests(retryAfter: number, message = "Too many requests. Please wait a minute and try again."): Response {
   return Response.json(
     { error: message },

@@ -35,6 +35,8 @@ export interface Recommendation {
   cover_url?: string;
   year?: number;
   verified: boolean;
+  /** Proves our server wrote this, so it can be emailed. */
+  sig?: string;
 }
 
 export interface Results {
@@ -44,6 +46,8 @@ export interface Results {
   archetype_secondary?: Archetype;
   archetype_tagline: string;
   recommendations: Recommendation[];
+  /** Signs the profile fields; each recommendation carries its own. */
+  sig?: string;
 }
 
 export const ARCHETYPES = {

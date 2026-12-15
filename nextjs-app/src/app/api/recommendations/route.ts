@@ -5,6 +5,7 @@ import {
   formatBookList, getClient, normaliseTitle, readBooks,
 } from "../../../lib/server/claude";
 import { lookupBook, plausibleYear } from "../../../lib/server/open-library";
+import { signProfile, signRec } from "../../../lib/server/sign";
 
 export const maxDuration = 60;
 
@@ -120,7 +121,8 @@ export async function POST(request: Request) {
     // Stable sort: confirmed books first, keeping Claude's order within each group.
     .sort((a, b) => Number(b.verified) - Number(a.verified))
     .slice(0, RETURN)
-    .sort((a, b) => b.match_score - a.match_score);
+    .sort((a, b) => b.match_score - a.match_score)
+    .map((r) => ({ ...r, sig: signRec(r) }));
 
   if (recommendations.length === 0) {
     return errorResponse("We couldn't find new books for that list. Please try again.", 502);
@@ -137,5 +139,5 @@ export async function POST(request: Request) {
     archetype_tagline: out.archetype_tagline,
     recommendations,
   };
-  return Response.json(results);
+  return Response.json({ ...results, sig: signProfile(results) });
 }

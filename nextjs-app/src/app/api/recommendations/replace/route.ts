@@ -5,6 +5,7 @@ import {
   formatBookList, getClient, normaliseTitle, readBooks,
 } from "../../../../lib/server/claude";
 import { lookupBook, plausibleYear } from "../../../../lib/server/open-library";
+import { signRec } from "../../../../lib/server/sign";
 
 export const maxDuration = 30;
 
@@ -96,7 +97,7 @@ export async function POST(request: Request) {
       year: plausibleYear(rec.year) ?? lookup.year,
       verified: lookup.found,
     };
-    return Response.json({ recommendation });
+    return Response.json({ recommendation: { ...recommendation, sig: signRec(recommendation) } });
   }
 
   return errorResponse("Couldn't find another book just now. Please try again.", 502);
